@@ -324,6 +324,11 @@ the site is opened at its new address it publishes to the renamed repository by
 itself. Mistyped paths inside the site are caught by `404.html` at the
 repository root.
 
+**The real address itself shows that 404.** GitHub has stopped serving the
+site even though its last deployment succeeded; it happened once, in November
+2026. Any new commit on `main` makes GitHub build and publish it again, so
+publishing anything brings it back within a few minutes.
+
 **The site did not update after publishing.** GitHub Pages takes up to a minute.
 Check the **Actions** tab for the deployment, then hard-refresh.
 
