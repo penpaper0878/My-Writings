@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-04T18:07:49.024Z",
+  "updatedAt": "2026-12-04T18:09:56.531Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -67,7 +67,7 @@
   },
   "entries": [
     {
-      "type": "poem",
+      "type": "quote",
       "lang": "en",
       "date": "2026-12-04",
       "id": "e_mx9aojjwiqq8b",
@@ -80,7 +80,7 @@
       "draft": false,
       "cover": "",
       "credit": "",
-      "updatedAt": "2026-12-04T18:07:47.628Z",
+      "updatedAt": "2026-12-04T18:09:54.595Z",
       "style": {
         "preset": "inherit",
         "font": "Cormorant Garamond",
