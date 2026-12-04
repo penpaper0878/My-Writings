@@ -39,7 +39,7 @@ trap 'kill $plain $tls 2>/dev/null' EXIT
 sleep 1
 
 status=0
-for suite in "${@:-problem1 publishing redirect}"; do
+for suite in "${@:-problem1 publishing photo-burst redirect}"; do
   for name in $suite; do
     echo "=== $name"
     node "$HERE/$name.js" || status=1

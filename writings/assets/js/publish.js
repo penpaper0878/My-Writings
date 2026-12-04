@@ -148,21 +148,41 @@
     return new TextDecoder('utf-8').decode(bytes);
   }
 
+  /* GitHub answering out of date for a moment — it happened right after a
+     burst of photo uploads. Nothing has been written; asking again shortly
+     is the cure. */
+  function notYet(message) {
+    var err = new Error(message + ' Nothing was changed — press Publish again in a minute.');
+    err.retryable = true;
+    return err;
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
   /* What is actually live in the repository right now — sha and parsed
      content. This is the source of truth a publish has to respect; the copy
-     this page loaded may be stale, or may never have loaded at all. */
-  function fetchRemote(cfg) {
+     this page loaded may be stale, or may never have loaded at all.
+     expectFile: this device has loaded the site, so the file exists. A 404
+     is then GitHub lagging, never "nothing published yet" — treating it as
+     a first publish once sent a write with no sha (GitHub refused it). */
+  function fetchRemote(cfg, opts) {
     var url = contentsUrl(cfg) + '?ref=' + encodeURIComponent(cfg.branch);
+    var expectFile = !!(opts && opts.expectFile);
 
     return apiFetch(url, { headers: headers(), cache: 'no-store' }).then(function (res) {
-      if (res.status === 404) return { sha: null, data: null };
+      if (res.status === 404) {
+        if (expectFile) throw notYet('GitHub could not find your content file just now.');
+        return { sha: null, data: null };
+      }
       if (!res.ok) return apiJson(res).then(function (b) { throw httpError(res, b); });
       return apiJson(res).then(function (meta) {
         if (meta.content && meta.encoding === 'base64') {
           return { sha: meta.sha, text: decodeBase64Utf8(meta.content) };
         }
         // Over 1 MB the contents API leaves the body out; the blob API has it.
-        if (!meta.sha) return { sha: null, text: '' };
+        if (!meta.sha) throw notYet('GitHub did not say which version of your content file is live.');
         var blobUrl = API + '/repos/' + cfg.owner + '/' + cfg.repo + '/git/blobs/' + meta.sha;
         return apiFetch(blobUrl, { headers: headers(), cache: 'no-store' }).then(function (bres) {
           if (!bres.ok) return apiJson(bres).then(function (b) { throw httpError(bres, b); });
@@ -273,8 +293,9 @@
   }
 
   /* Uploads the payload's inline photos and swaps each for its file. Resolves
-     with the refs that are new to the repository. */
-  function storePhotos(cfg, payload) {
+     with the refs that are new to the repository. onPhoto(i, n) reports
+     progress — a dozen photos take half a minute. */
+  function storePhotos(cfg, payload, onPhoto) {
     var uris = Object.keys(inlinePhotos(payload, {}));
     if (!uris.length) return Promise.resolve([]);
     return Promise.all(uris.map(describePhoto)).then(function (photos) {
@@ -284,8 +305,11 @@
           return !stored[p.name] && photos.map(function (x) { return x.name; }).indexOf(p.name) === i;
         });
         // One at a time: parallel commits to one branch collide.
-        return fresh.reduce(function (chain, photo) {
-          return chain.then(function () { return uploadPhoto(cfg, photo); });
+        return fresh.reduce(function (chain, photo, i) {
+          return chain.then(function () {
+            if (onPhoto) onPhoto(i + 1, fresh.length);
+            return uploadPhoto(cfg, photo);
+          });
         }, Promise.resolve()).then(function () {
           var map = {};
           photos.forEach(function (p) { map[p.uri] = p.ref; });
@@ -310,7 +334,13 @@
         sha: sha || undefined
       })
     }).then(function (res) {
-      if (!res.ok) return apiJson(res).then(function (b) { throw httpError(res, b); });
+      if (!res.ok) return apiJson(res).then(function (b) {
+        var err = httpError(res, b);
+        // Someone else's write landed first (409), or the version this
+        // publish read was out of date (422 about the sha): read and retry.
+        err.retryable = res.status === 409 || (res.status === 422 && /\bsha\b/i.test((b && b.message) || ''));
+        throw err;
+      });
       return apiJson(res);
     });
   }
@@ -418,18 +448,41 @@
     }
 
     inFlight = true;
-    var note = UI.toast(t('admin.publishing'), null, 60000);
+    // Stays up until the publish ends, however many photos it carries.
+    var note = UI.toast(t('admin.publishing'), null, 10 * 60 * 1000);
+    var say = function (text) {
+      var span = note.querySelector('span');
+      if (span) span.textContent = text;
+    };
 
-    /* Read what is live, fold it into this device's copy, then write that.
+    /* Photos first. Each is a commit of its own, and right after a burst of
+       them GitHub can answer out of date for a moment — on 4 December 2026 a
+       publish of twelve photos then read the content file as missing and
+       wrote without its version, which GitHub refused. So the live file is
+       read only after the photos are in, right before it is written.
+
+       Then: read what is live, fold it into this device's copy, write that.
        The fold keeps anything this device did not deliberately delete, so a
        publish from a device that loaded nothing — or loaded an old version —
-       can no longer wipe the site. A 409 means another publish landed between
-       our read and our write; read again and redo the merge. */
+       can no longer wipe the site. If GitHub refuses the write (another
+       publish landed first, or the version read was out of date) or lags,
+       wait a little, read again, redo the merge, and try again. */
     var uploaded = [];   // photos stored on any attempt, not yet on GitHub Pages
-    function attempt(retry) {
-      return fetchRemote(cfg).then(function (remote) {
+    var TRIES = 5;
+    function attempt(tries) {
+      return storePhotos(cfg, Store.exportData(), function (i, n) {
+        say('Publishing… photo ' + i + ' of ' + n);
+      }).then(function (refs) {
+        uploaded = uploaded.concat(refs);
+        say(t('admin.publishing'));
+        return refs.length ? wait(1500) : null;
+      }).then(function () {
+        return fetchRemote(cfg, { expectFile: !!Store.state.published });
+      }).then(function (remote) {
         var merged = Store.mergeForPublish(remote.data);
         var payload = merged.data;
+        // Swaps the photos for their files. Uploads only what the live file
+        // itself still carried inline (content from before photos moved out).
         return storePhotos(cfg, payload).then(function (refs) {
           uploaded = uploaded.concat(refs);
           payload.updatedAt = new Date().toISOString();
@@ -439,12 +492,15 @@
           });
         });
       }).catch(function (err) {
-        if (err.status === 409 && !retry) return attempt(true);
+        if (err.retryable && tries < TRIES) {
+          say('Publishing… GitHub is catching up, trying again');
+          return wait(2000 * tries).then(function () { return attempt(tries + 1); });
+        }
         throw err;
       });
     }
 
-    return attempt(false)
+    return attempt(1)
       .then(function (result) {
         Store.markMediaWaiting(uploaded);
         Store.markPublished(result.payload);
