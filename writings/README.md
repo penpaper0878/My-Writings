@@ -76,10 +76,13 @@ The owner and repository should already be filled in. You need one token:
 2. **Repository access:** *Only select repositories* → `My-Writings`.
 3. **Permissions → Repository permissions → Contents:** *Read and write*.
    Nothing else. That is the whole list.
-4. Generate it, copy it, and paste it into the Publish panel.
-5. Press **Test connection**. It should say it is connected.
+4. **Expiration:** choose *No expiration* (or the longest it offers). An expired
+   token is the usual reason publishing stops.
+5. Generate it, copy it, and paste it into the Publish panel.
+6. Press **Test connection**. It should say it is connected.
 
-Now **Publish** pushes your work live in about a minute.
+Now **Publish** puts your work live: readers see it within seconds, and GitHub
+finishes rebuilding the site itself a minute or two later.
 
 > **You paste the token once per device, not once per poem.** It stays in that
 > browser — locking the site does not remove it. To read it back later, open
@@ -119,9 +122,15 @@ Press **+**, or just hit `N`. The editor has six tabs; only the first is needed.
 The preview at the top updates as you go, and images and PDFs you share use the
 same design.
 
-**Save** keeps the piece on this device; **Save & publish** puts it live in one
-step. If the editor is closed by accident — a tap outside, a lost tab — the next
-time you open it offers to bring back what you were writing.
+**Save on this device** keeps the piece here only — your phone and your readers
+do not see it until you publish, and a note at the top of the site says so.
+**Save & publish** puts it live in one step. If the editor is closed by accident
+— a tap outside, a lost tab — the next time you open it offers to bring back
+what you were writing.
+
+Photos you add (a background, your picture, a collection cover) are stored as
+files of their own in `data/media/` when you publish, so the writing itself
+stays small and quick to open on a phone.
 
 Keyboard: `N` for a new piece; `Ctrl/Cmd + S` saves inside the editor and
 publishes everywhere else.
@@ -252,7 +261,7 @@ actually makes the site yours.
 Gear → **Data**:
 
 - **Backup (.json)** — the whole site in one file: every piece, every collection,
-  every setting. Keep one somewhere safe.
+  every setting, and every photo inside it. Keep one somewhere safe.
 - **All writing (.txt)** — just the words, readable anywhere, forever.
 
 Every publish is also a Git commit, so the repository already holds every version
@@ -282,6 +291,7 @@ writings/
 ├── manifest.json           installable-app metadata
 ├── sw.js                   offline cache
 ├── data/content.json       ← your entire site lives here
+├── data/media/             photos, each named by its own fingerprint
 ├── icons/                  app icons
 └── assets/
     ├── css/app.css         all styling; every value is a CSS variable
@@ -303,12 +313,19 @@ writings/
 Plain scripts, no bundler, no dependencies. Open `index.html` through any local
 web server and it runs.
 
+Outside this folder, `.github/workflows/site-watchdog.yml` checks every three
+hours that GitHub is still serving the site, and asks GitHub to rebuild it if
+not (see *If something goes wrong*).
+
 ---
 
 ## If something goes wrong
 
-**Publish says the token was rejected.** It expired or was revoked. Make a new
-one and paste it in.
+**A red note says your last publish did not go through.** It stays until a
+publish succeeds, because until then readers — and your other devices — see the
+older version. Usually the token expired or was revoked: tap *Fix publishing*,
+make a new one (choose *No expiration*) and paste it in. Your writing is safe on
+the device meanwhile.
 
 **Publish says there is no permission.** The token needs *Contents: Read and
 write*, and this repository must be in its *Only select repositories* list.
@@ -325,12 +342,24 @@ itself. Mistyped paths inside the site are caught by `404.html` at the
 repository root.
 
 **The real address itself shows that 404.** GitHub has stopped serving the
-site even though its last deployment succeeded; it happened once, in November
-2026. Any new commit on `main` makes GitHub build and publish it again, so
-publishing anything brings it back within a few minutes.
+site even though its last deployment succeeded — it happened in November 2026.
+It now heals itself: the *Site watchdog* (repository → **Actions**) checks every
+three hours and asks GitHub to rebuild the site, and any publish rebuilds it
+too. Readers who have visited before keep seeing the writing meanwhile, and the
+short address `penpaper0878.github.io` waits with an explanation instead of
+sending people to the 404. If the watchdog cannot bring it back, GitHub emails
+you about a failed run: open **Settings → Pages** and check the site is still
+switched on (*Deploy from a branch · main · / (root)*).
 
-**The site did not update after publishing.** GitHub Pages takes up to a minute.
-Check the **Actions** tab for the deployment, then hard-refresh.
+**The site did not update after publishing.** Readers get new writing straight
+from the repository within seconds; GitHub finishes rebuilding the site itself
+in a minute or two. If a phone still shows older writing, reload once.
+
+**My phone showed an older version than my computer.** Fixed in December 2026.
+The phone was being handed the copy saved on its previous visit whenever mobile
+data was slow, and the photos inside the content file made it slow every time.
+The site now waits for the real thing, the photos are separate files, and if a
+saved copy is ever shown, the page says so.
 
 **Fonts look wrong.** Google Fonts was unreachable; the site falls back to your
 device's own Gujarati and Devanagari fonts and stays readable. It fixes itself on
@@ -343,8 +372,9 @@ never be published over your work. Press *Try again*, or reload.
 
 **I published, refreshed, and my new piece was not there.** GitHub Pages takes
 a minute or two to serve a new version. Your device keeps showing what you just
-published until the live site catches up, and publishing always reads the live
-copy first and merges with it, so pieces added from another device are kept.
+published, other devices fetch it from the repository directly, and publishing
+always reads the live copy first and merges with it, so pieces added from
+another device are kept.
 
 **Everything vanished on a device.** That device had an unpublished draft and
 lost its storage. Your published site is unaffected — reload it. Restore a

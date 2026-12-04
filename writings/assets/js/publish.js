@@ -76,7 +76,8 @@
   function describeError(res, body) {
     var msg = (body && body.message) || ('HTTP ' + res.status);
     if (res.status === 401) {
-      return 'GitHub rejected the token. It may be wrong, expired, or revoked.';
+      return 'GitHub no longer accepts the token saved on this device — most likely it has expired. ' +
+             'Make a new one in Settings → Publish (choose "No expiration") and paste it in.';
     }
     if (res.status === 403) {
       if (/rate limit/i.test(msg)) return 'GitHub rate limit reached. Try again in a few minutes.';
@@ -94,6 +95,14 @@
 
   function apiJson(res) {
     return res.json().catch(function () { return {}; });
+  }
+
+  /* An Error that remembers the HTTP status, so a failure can be told apart
+     — an expired token from a typo in the repository name. */
+  function httpError(res, body) {
+    var err = new Error(describeError(res, body));
+    err.status = res.status;
+    return err;
   }
 
   /* fetch() rejects with a bare "Failed to fetch" whenever the request never
@@ -147,7 +156,7 @@
 
     return apiFetch(url, { headers: headers(), cache: 'no-store' }).then(function (res) {
       if (res.status === 404) return { sha: null, data: null };
-      if (!res.ok) return apiJson(res).then(function (b) { throw new Error(describeError(res, b)); });
+      if (!res.ok) return apiJson(res).then(function (b) { throw httpError(res, b); });
       return apiJson(res).then(function (meta) {
         if (meta.content && meta.encoding === 'base64') {
           return { sha: meta.sha, text: decodeBase64Utf8(meta.content) };
@@ -156,7 +165,7 @@
         if (!meta.sha) return { sha: null, text: '' };
         var blobUrl = API + '/repos/' + cfg.owner + '/' + cfg.repo + '/git/blobs/' + meta.sha;
         return apiFetch(blobUrl, { headers: headers(), cache: 'no-store' }).then(function (bres) {
-          if (!bres.ok) return apiJson(bres).then(function (b) { throw new Error(describeError(bres, b)); });
+          if (!bres.ok) return apiJson(bres).then(function (b) { throw httpError(bres, b); });
           return apiJson(bres).then(function (blob) {
             return { sha: meta.sha, text: decodeBase64Utf8(blob.content) };
           });
@@ -174,6 +183,119 @@
     return fetchRemote(cfg).then(function (r) { return r.sha; });
   }
 
+  /* ---------------------------------------------------------------- photos  */
+  /* Photos are picked on this device as data: URLs. Inside content.json they
+     made the file far too heavy for phones (three pictures: 750 KB), so each
+     is stored once in the repository as data/media/<sha1>.<ext>, beside the
+     content file, and the content refers to it as ./data/media/<sha1>.<ext>.
+     The name is the photo's own fingerprint: the same photo is never stored
+     twice, and a name can never come to mean a different picture. Photos go
+     up before the content, so the content never names a missing file. */
+
+  var INLINE_PHOTO = /^data:image\/(png|jpe?g|webp|gif|avif);base64,([A-Za-z0-9+/=]+)$/i;
+  var EXTENSION = { png: 'png', jpeg: 'jpg', jpg: 'jpg', webp: 'webp', gif: 'gif', avif: 'avif' };
+
+  function inlinePhotos(node, found) {
+    if (typeof node === 'string') {
+      if (INLINE_PHOTO.test(node)) found[node] = true;
+    } else if (Array.isArray(node)) {
+      node.forEach(function (item) { inlinePhotos(item, found); });
+    } else if (node && typeof node === 'object') {
+      Object.keys(node).forEach(function (k) { inlinePhotos(node[k], found); });
+    }
+    return found;
+  }
+
+  /* Swaps every string that is a key of map for its value. Own keys only, so a
+     poem titled "constructor" is never mistaken for a built-in. */
+  function replaceStrings(node, map) {
+    var swap = function (s) { return typeof s === 'string' && Object.prototype.hasOwnProperty.call(map, s); };
+    if (Array.isArray(node)) {
+      node.forEach(function (item, i) {
+        if (swap(item)) node[i] = map[item];
+        else replaceStrings(item, map);
+      });
+    } else if (node && typeof node === 'object') {
+      Object.keys(node).forEach(function (k) {
+        if (swap(node[k])) node[k] = map[node[k]];
+        else replaceStrings(node[k], map);
+      });
+    }
+  }
+
+  function describePhoto(uri) {
+    var m = INLINE_PHOTO.exec(uri);
+    var bin = atob(m[2]);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return global.crypto.subtle.digest('SHA-1', bytes).then(function (hash) {
+      var hex = Array.prototype.map.call(new Uint8Array(hash), function (b) {
+        return b.toString(16).padStart(2, '0');
+      }).join('');
+      var name = hex + '.' + EXTENSION[m[1].toLowerCase()];
+      return { uri: uri, name: name, base64: m[2], ref: './data/media/' + name };
+    });
+  }
+
+  function mediaDir(cfg) {
+    return cfg.path.replace(/[^/]*$/, '') + 'media/';
+  }
+
+  function repoUrl(cfg, path) {
+    return API + '/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' +
+      path.split('/').map(encodeURIComponent).join('/');
+  }
+
+  /* Names already stored, so a publish uploads only what is new. */
+  function storedPhotos(cfg) {
+    var url = repoUrl(cfg, mediaDir(cfg).replace(/\/$/, '')) + '?ref=' + encodeURIComponent(cfg.branch);
+    return apiFetch(url, { headers: headers(), cache: 'no-store' }).then(function (res) {
+      if (res.status === 404) return {};
+      if (!res.ok) return apiJson(res).then(function (b) { throw httpError(res, b); });
+      return apiJson(res).then(function (list) {
+        var names = {};
+        (Array.isArray(list) ? list : []).forEach(function (item) { names[item.name] = true; });
+        return names;
+      });
+    });
+  }
+
+  function uploadPhoto(cfg, photo) {
+    return apiFetch(repoUrl(cfg, mediaDir(cfg) + photo.name), {
+      method: 'PUT',
+      headers: Object.assign({ 'Content-Type': 'application/json' }, headers()),
+      body: JSON.stringify({ message: 'Add a photo', content: photo.base64, branch: cfg.branch })
+    }).then(function (res) {
+      // 422 here means the file is already there — the same photo, by its name.
+      if (res.ok || res.status === 422) return;
+      return apiJson(res).then(function (b) { throw httpError(res, b); });
+    });
+  }
+
+  /* Uploads the payload's inline photos and swaps each for its file. Resolves
+     with the refs that are new to the repository. */
+  function storePhotos(cfg, payload) {
+    var uris = Object.keys(inlinePhotos(payload, {}));
+    if (!uris.length) return Promise.resolve([]);
+    return Promise.all(uris.map(describePhoto)).then(function (photos) {
+      return storedPhotos(cfg).then(function (stored) {
+        var fresh = photos.filter(function (p, i) {
+          // Two inline copies of one photo upload once.
+          return !stored[p.name] && photos.map(function (x) { return x.name; }).indexOf(p.name) === i;
+        });
+        // One at a time: parallel commits to one branch collide.
+        return fresh.reduce(function (chain, photo) {
+          return chain.then(function () { return uploadPhoto(cfg, photo); });
+        }, Promise.resolve()).then(function () {
+          var map = {};
+          photos.forEach(function (p) { map[p.uri] = p.ref; });
+          replaceStrings(payload, map);
+          return fresh.map(function (p) { return p.ref; });
+        });
+      });
+    });
+  }
+
   function putFile(cfg, sha, content, message) {
     var url = API + '/repos/' + cfg.owner + '/' + cfg.repo + '/contents/' +
       cfg.path.split('/').map(encodeURIComponent).join('/');
@@ -188,11 +310,7 @@
         sha: sha || undefined
       })
     }).then(function (res) {
-      if (!res.ok) return apiJson(res).then(function (b) {
-        var err = new Error(describeError(res, b));
-        err.status = res.status;
-        throw err;
-      });
+      if (!res.ok) return apiJson(res).then(function (b) { throw httpError(res, b); });
       return apiJson(res);
     });
   }
@@ -206,7 +324,7 @@
 
     return apiFetch(API + '/repos/' + cfg.owner + '/' + cfg.repo, { headers: headers() })
       .then(function (res) {
-        if (!res.ok) return apiJson(res).then(function (b) { throw new Error(describeError(res, b)); });
+        if (!res.ok) return apiJson(res).then(function (b) { throw httpError(res, b); });
         return apiJson(res);
       })
       .then(function (repo) {
@@ -307,14 +425,18 @@
        publish from a device that loaded nothing — or loaded an old version —
        can no longer wipe the site. A 409 means another publish landed between
        our read and our write; read again and redo the merge. */
+    var uploaded = [];   // photos stored on any attempt, not yet on GitHub Pages
     function attempt(retry) {
       return fetchRemote(cfg).then(function (remote) {
         var merged = Store.mergeForPublish(remote.data);
         var payload = merged.data;
-        payload.updatedAt = new Date().toISOString();
-        var text = JSON.stringify(payload, null, 2) + '\n';
-        return putFile(cfg, remote.sha, text, commitMessageFor(payload)).then(function () {
-          return { payload: payload, report: merged.report };
+        return storePhotos(cfg, payload).then(function (refs) {
+          uploaded = uploaded.concat(refs);
+          payload.updatedAt = new Date().toISOString();
+          var text = JSON.stringify(payload, null, 2) + '\n';
+          return putFile(cfg, remote.sha, text, commitMessageFor(payload)).then(function () {
+            return { payload: payload, report: merged.report };
+          });
         });
       }).catch(function (err) {
         if (err.status === 409 && !retry) return attempt(true);
@@ -324,6 +446,7 @@
 
     return attempt(false)
       .then(function (result) {
+        Store.markMediaWaiting(uploaded);
         Store.markPublished(result.payload);
         if (note.parentNode) note.parentNode.removeChild(note);
         UI.toast(t('admin.published'), 'ok', 5000);
@@ -339,13 +462,24 @@
           UI.toast('Your writing is safe on this device. Settings → Publish also lets you ' +
                    'download the file and upload it to GitHub by hand.', null, 11000);
         }
+        // Kept on screen until a publish succeeds; see Views.adminNotices.
+        Store.recordPublishFailure({ message: err.message, kind: failureKind(err) });
+        App.rerender();
         console.error('[publish]', err);
       })
       .then(function () { inFlight = false; });
   }
 
+  function failureKind(err) {
+    if (err.network) return 'network';
+    if (err.status === 401) return 'token';
+    if (err.status === 403 || err.status === 404) return 'access';
+    return 'other';
+  }
+
   global.Publish = {
     publish: publish,
+    replaceStrings: replaceStrings,
     fetchRemote: fetchRemote,
     decodeBase64Utf8: decodeBase64Utf8,
     contentFile: contentFile,

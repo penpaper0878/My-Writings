@@ -39,7 +39,9 @@
     if (/["'<>\\\s]/.test(v)) return '';
     if (/^data:image\/(png|jpe?g|gif|webp|avif|svg\+xml);base64,/i.test(v)) return v;
     if (/^https?:\/\//i.test(v)) return v;
-    if (/^\.{0,2}\//.test(v) && !/^\/\//.test(v)) return v;   // site-relative
+    if (/^\.{0,2}\//.test(v) && !/^\/\//.test(v)) {             // site-relative
+      return global.Store ? Store.mediaUrl(v) : v;                // see Store.mediaUrl
+    }
     return '';
   }
 

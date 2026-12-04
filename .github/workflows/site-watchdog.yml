@@ -1,0 +1,72 @@
+# Keeps the writings site online by itself.
+#
+# In November 2026 GitHub stopped serving this site even though its last
+# deployment had succeeded: every address showed "There isn't a GitHub Pages
+# site here" until something new was published. Every three hours this job
+# opens the live site. If GitHub is not serving it, it asks GitHub to build
+# and publish the site again and waits for it to come back. If it does not,
+# the run fails — and GitHub emails the repository owner about a failed run.
+#
+# Nothing here needs editing. The address is worked out from the repository's
+# own name, so renaming the repository does not break it.
+name: Site watchdog
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write      # ask GitHub to build the site again
+  actions: write    # keep this schedule switched on through quiet months
+
+concurrency:
+  group: site-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the live site, rebuild it if GitHub stopped serving it
+        run: |
+          owner="${GITHUB_REPOSITORY%%/*}"
+          repo="${GITHUB_REPOSITORY#*/}"
+          site="https://${owner,,}.github.io/${repo}/writings/"
+
+          # Live means: the page itself, and a content file with writing in it.
+          live() {
+            code=$(curl -s -o page.html -w '%{http_code}' --max-time 30 "$site" || true)
+            [ "$code" = 200 ] && grep -q 'manifest.json' page.html || return 1
+            curl -sf --max-time 30 -o content.json "${site}data/content.json?watchdog=$(date +%s)" || return 1
+            python3 -c 'import json, sys; d = json.load(open("content.json")); sys.exit(0 if isinstance(d.get("entries"), list) else 1)'
+          }
+
+          if live; then
+            echo "Online: $site"
+            exit 0
+          fi
+
+          echo "::warning::GitHub is not serving $site — asking it to build the site again."
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::GitHub did not accept the rebuild request."
+
+          for _ in $(seq 1 30); do
+            sleep 30
+            if live; then
+              echo "Back online after a rebuild: $site"
+              exit 0
+            fi
+          done
+
+          echo "::error::$site is still not online after a rebuild. In the repository, open Settings → Pages and check that the site is switched on (Source: Deploy from a branch · main · / (root))."
+          exit 1
+
+      - name: Keep this schedule switched on
+        if: always()
+        # GitHub switches off scheduled jobs in a repository with no activity
+        # for 60 days. Re-enabling it on every run keeps it from going quiet.
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site-watchdog.yml/enable" || true

@@ -990,6 +990,13 @@
       '“Contents: Read and write”. A classic token with the “repo” box ticked is quicker to make. Whichever you ' +
       'choose, it is stored in this browser alone and never written into any file this site serves, so no ' +
       'visitor can see it.' }));
+    host.appendChild(el('div', { class: 'notice notice-warn', style: { marginBottom: '14px' } }, [
+      icon('info'),
+      el('div', { class: 'notice-body', text:
+        'When GitHub asks for an Expiration, choose “No expiration” (or the longest it offers). An expired ' +
+        'token is the usual reason publishing stops: the writing stays on this device and readers keep ' +
+        'seeing the older version. If it ever happens, a red note at the top of your site says so.' })
+    ]));
 
     var tokenInput = el('input', {
       class: 'input', type: 'password',

@@ -340,14 +340,15 @@
 
   /* Only images may become a background: an https URL, an inline data: image,
      or a path inside this site. Anything else yields '' and the caller falls
-     back to a plain colour. */
+     back to a plain colour. A published photo the site does not serve yet
+     comes from GitHub's raw file host instead (Store.mediaUrl). */
   function safeImageUrl(value) {
     var v = String(value == null ? '' : value).trim();
     if (!v) return '';
     if (/[\s"'()\\]/.test(v)) return '';          // nothing that can close url()
     if (/^data:image\/(png|jpe?g|gif|webp|avif);base64,[A-Za-z0-9+/=]+$/i.test(v)) return v;
     if (/^https:\/\/[^\s]+$/i.test(v)) return v;
-    if (/^\.{0,2}\/[^\s]*$/.test(v) && v.indexOf('//') !== 0) return v;
+    if (/^\.{0,2}\/[^\s]*$/.test(v) && v.indexOf('//') !== 0) return global.Store ? Store.mediaUrl(v) : v;
     return '';
   }
 

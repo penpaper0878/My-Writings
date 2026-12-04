@@ -19,7 +19,8 @@
     recent:  'pp.lastpublish.v1',  // the last publish, until GitHub Pages serves it
     admin:   'pp.admin.v1',        // { unlocked, token, creds }
     prefs:   'pp.prefs.v1',        // per-visitor: ui language, forced light/dark
-    inbox:   'pp.inbox.v1'         // feedback drafts queued while offline
+    inbox:   'pp.inbox.v1',        // feedback drafts queued while offline
+    publishFail: 'pp.publishfail.v1' // why the last publish did not go through
   };
 
   // How long a publish may take to appear on GitHub Pages before this device
@@ -254,7 +255,10 @@
     loadError: '',
     saveFailed: false,   // the latest change could not be stored on this device
     pendingLive: false,  // published from here, GitHub Pages not serving it yet
-    lastFold: null       // what loading folded into a waiting draft
+    lastFold: null,      // what loading folded into a waiting draft
+    contentFromDevice: false, // the site did not answer; this is the saved copy
+    contentFromRepo: false,   // newer than GitHub Pages had; read from the repository
+    publishFailure: null      // { message, kind, at } until a publish succeeds
   };
 
   /* ---------------------------------------------------------------- normalise */
@@ -507,12 +511,33 @@
     state.dirty = false;
     state.saveFailed = false;
     state.loadFailed = false;
+    state.contentFromDevice = false;
     state.pendingLive = true;
     removeLS(LS.draft);
     removeLS(LS.meta);
     writeLS(LS.recent, { at: data.updatedAt || '', savedAt: Date.now(), data: data });
+    clearPublishFailure();
     setCleanBase();
     emit('change');
+  }
+
+  /* A failed publish used to be one red message that faded after eleven
+     seconds. Everything still looked fine on the computer that wrote it — the
+     draft is right there — while the live site and every phone kept the old
+     version. The reason is now kept until a publish succeeds. */
+  function recordPublishFailure(info) {
+    state.publishFailure = {
+      message: String((info && info.message) || 'Publishing failed.'),
+      kind: (info && info.kind) || 'other',
+      at: new Date().toISOString()
+    };
+    writeLS(LS.publishFail, state.publishFailure);
+    emit('change');
+  }
+
+  function clearPublishFailure() {
+    state.publishFailure = null;
+    removeLS(LS.publishFail);
   }
 
   function discardDraft() {
@@ -538,12 +563,16 @@
 
   /* Mobile connections drop requests. Three tries, a little apart, before
      concluding the content really cannot be had. */
+  var servedFromDevice = false;
+
   function fetchPublished(attempt) {
     attempt = attempt || 1;
     var url = 'data/content.json?v=' + Date.now();
     return fetch(url, { cache: 'no-store' })
       .then(function (res) {
         if (!res.ok) throw new Error('the server answered ' + res.status);
+        // The offline cache labels the copy it saved on an earlier visit.
+        servedFromDevice = res.headers.get('X-Writings-Cache') === 'saved-copy';
         return res.text();
       })
       .then(function (text) {
@@ -561,6 +590,7 @@
   }
 
   function load() {
+    servedFromDevice = false;
     return fetchPublished()
       .then(function (published) {
         state.loadFailed = false;
@@ -574,6 +604,9 @@
       .then(function (published) {
         var session = adminSession();
         state.isAdmin = !!session.unlocked;
+        state.publishFailure = readLS(LS.publishFail, null);
+        state.contentFromDevice = !!published && servedFromDevice;
+        state.contentFromRepo = false;
 
         // A publish from this device that GitHub Pages is not serving yet
         // outranks the older file it is still handing out.
@@ -586,58 +619,216 @@
             published = recent.data;
             state.pendingLive = true;
             state.loadFailed = false;
+            state.contentFromDevice = false;
           } else {
             removeLS(LS.recent);
           }
         }
 
-        state.published = published ? normalise(published) : null;
-
-        var draft = readLS(LS.draft, null);
-        var meta = draftMeta();
-
-        if (draft && state.isAdmin) {
-          var draftData = normalise(draft);
-          state.base = (meta && meta.base) || null;
-          if (state.published) {
-            // A draft can be older than what is live — written before another
-            // device published, or before a restore. Fold the live pieces in
-            // so the screen never shows less than the site actually has.
-            try {
-              var folded = fold(draftData, state.published, meta, state.base);
-              draftData = folded.data;
-              state.lastFold = folded.report;
-            } catch (err) {
-              state.lastFold = null;
-            }
-          }
-          if (state.published && sameContent(draftData, state.published)) {
-            removeLS(LS.draft);
-            removeLS(LS.meta);
-            state.data = clone(state.published);
-            state.dirty = false;
-            setCleanBase();
-          } else {
-            state.data = draftData;
-            state.dirty = true;
-            writeLS(LS.draft, state.data);
-          }
-        } else if (state.published) {
-          state.data = clone(state.published);
-          state.dirty = false;
-          setCleanBase();
-        } else {
-          // Nothing trustworthy to show. This used to fall through to an empty
-          // default site presented as the real one — an admin who then wrote a
-          // poem and pressed Publish erased everything that was live. Now the
-          // page says the load failed, and editing waits until it succeeds.
-          state.data = normalise(DEFAULTS);
-          state.dirty = false;
-          state.base = null;
-        }
+        reconcile(published ? normalise(published) : null, readLS(LS.draft, null));
+        // Not straight from the site: its photos may not be there to fetch.
+        if (state.pendingLive || state.contentFromDevice) checkMedia();
         emit('change');
         return state.data;
       });
+  }
+
+  /* Put the published site and this device's draft together. Used when the
+     page loads and again whenever newer writing arrives from the repository,
+     so both follow exactly the same rules. */
+  function reconcile(published, draft) {
+    state.published = published;
+    state.lastFold = null;
+    var meta = draftMeta();
+
+    if (draft && state.isAdmin) {
+      var draftData = normalise(draft);
+      state.base = (meta && meta.base) || null;
+      if (published) {
+        // A draft can be older than what is live — written before another
+        // device published, or before a restore. Fold the live pieces in
+        // so the screen never shows less than the site actually has.
+        try {
+          var folded = fold(draftData, published, meta, state.base);
+          draftData = folded.data;
+          state.lastFold = folded.report;
+        } catch (err) {
+          state.lastFold = null;
+        }
+      }
+      if (published && sameContent(draftData, published)) {
+        removeLS(LS.draft);
+        removeLS(LS.meta);
+        state.data = clone(published);
+        state.dirty = false;
+        setCleanBase();
+      } else {
+        state.data = draftData;
+        state.dirty = true;
+        writeLS(LS.draft, state.data);
+      }
+    } else if (published) {
+      state.data = clone(published);
+      state.dirty = false;
+      setCleanBase();
+    } else {
+      // Nothing trustworthy to show. This used to fall through to an empty
+      // default site presented as the real one — an admin who then wrote a
+      // poem and pressed Publish erased everything that was live. Now the
+      // page says the load failed, and editing waits until it succeeds.
+      state.data = normalise(DEFAULTS);
+      state.dirty = false;
+      state.base = null;
+    }
+  }
+
+  /* ------------------------------------------------------------- freshness */
+  /* GitHub Pages takes one to ten minutes to rebuild after a publish. A phone
+     that opened the site in that window — or was handed its saved copy —
+     showed the old writing while the computer that published showed the new.
+     The repository has the new file the moment a publish lands, so ask it
+     directly. Reading a public file needs no token. GitHub answers sixty such
+     questions an hour from one address, so this asks once per visit, again
+     when the page comes back into view, and gives up quietly when refused. */
+
+  var FRESH_GAP_MS = 60 * 1000;
+  var freshness = { lastAt: 0, inFlight: null, refused: false };
+
+  function repoTarget() {
+    var p = (state.data && state.data.publish) || {};
+    return {
+      owner: String(p.owner || '').trim(),
+      repo: String(p.repo || '').trim(),
+      branch: String(p.branch || 'main').trim(),
+      path: String(p.path || 'writings/data/content.json').trim().replace(/^\/+/, '')
+    };
+  }
+
+  function fetchFromRepo() {
+    var cfg = repoTarget();
+    if (!cfg.owner || !cfg.repo) return Promise.resolve(null);
+    var url = 'https://api.github.com/repos/' + encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/contents/' +
+      cfg.path.split('/').map(encodeURIComponent).join('/') +
+      '?ref=' + encodeURIComponent(cfg.branch);
+    // The raw media type returns the file itself, at any size. 'no-cache'
+    // revalidates, and an unchanged file costs nothing against the limit.
+    return fetch(url, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-cache' })
+      .then(function (res) {
+        if (res.status === 403 || res.status === 429) { freshness.refused = true; return null; }
+        return res.ok ? res.text() : null;
+      })
+      .then(function (text) {
+        if (!text) return null;
+        var parsed = JSON.parse(text);
+        return looksLikeContent(parsed) ? parsed : null;
+      })
+      .catch(function () { return null; });
+  }
+
+  /* Resolves true when newer writing was found and is now on screen. A forced
+     check never settles for an answer to a question asked before it. */
+  function checkForNewer(force) {
+    if (freshness.inFlight) {
+      return force ? freshness.inFlight.then(function () { return checkForNewer(true); }) : freshness.inFlight;
+    }
+    if (freshness.refused) return Promise.resolve(false);
+    if (!force && Date.now() - freshness.lastAt < FRESH_GAP_MS) return Promise.resolve(false);
+    freshness.lastAt = Date.now();
+
+    freshness.inFlight = fetchFromRepo().then(function (remote) {
+      freshness.inFlight = null;
+      if (!remote) return false;
+      var have = (state.published && state.published.updatedAt) || '';
+      if (state.published && !(String(remote.updatedAt || '') > have)) return false;
+      adoptPublished(remote);
+      return true;
+    });
+    return freshness.inFlight;
+  }
+
+  function adoptPublished(remote) {
+    var draft = state.isAdmin && state.dirty ? state.data : null;
+    state.loadFailed = false;
+    state.loadError = '';
+    state.pendingLive = false;
+    state.contentFromDevice = false;
+    state.contentFromRepo = true;
+    reconcile(normalise(remote), draft);
+    emit('change');
+    emit('fresh', state.lastFold);
+    checkMedia();
+  }
+
+  /* ----------------------------------------------------------------- media */
+  /* Photos used to sit inside content.json as data: URLs — three pictures made
+     it 750 KB, too slow for a phone on mobile data. Publishing now stores each
+     photo once as data/media/<sha1>.<ext> and the content names it
+     ./data/media/<sha1>.<ext>. A photo can be in the repository a few minutes
+     before GitHub Pages serves it, or Pages can be down; meanwhile it is shown
+     from GitHub's raw file host instead. */
+
+  var MEDIA_REF = /^\.\/data\/media\/[0-9a-f]{40}\.(?:jpg|png|webp|gif|avif)$/;
+  var mediaWaiting = Object.create(null);   // ref -> true while this site does not serve it
+  var mediaChecked = Object.create(null);
+
+  function isMediaRef(value) {
+    return typeof value === 'string' && MEDIA_REF.test(value);
+  }
+
+  function mediaRefs(node, out) {
+    out = out || {};
+    if (typeof node === 'string') {
+      if (isMediaRef(node)) out[node] = true;
+    } else if (Array.isArray(node)) {
+      node.forEach(function (item) { mediaRefs(item, out); });
+    } else if (isPlainObject(node)) {
+      Object.keys(node).forEach(function (k) { mediaRefs(node[k], out); });
+    }
+    return out;
+  }
+
+  function rawMediaUrl(ref) {
+    var cfg = repoTarget();
+    if (!cfg.owner || !cfg.repo) return '';
+    // The ref is relative to the page; the photo sits beside content.json.
+    var file = cfg.path.replace(/[^/]*$/, '') + ref.replace(/^\.\/data\//, '');
+    return 'https://raw.githubusercontent.com/' + encodeURIComponent(cfg.owner) + '/' +
+      encodeURIComponent(cfg.repo) + '/' +
+      cfg.branch.split('/').map(encodeURIComponent).join('/') + '/' +
+      file.split('/').map(encodeURIComponent).join('/');
+  }
+
+  /* Where to load a photo from right now. Anything that is not a media ref
+     passes through unchanged. */
+  function mediaUrl(value) {
+    return mediaWaiting[value] ? (rawMediaUrl(value) || value) : value;
+  }
+
+  function markMediaWaiting(refs) {
+    (refs || []).forEach(function (ref) {
+      mediaWaiting[ref] = true;
+      mediaChecked[ref] = true;
+    });
+  }
+
+  /* Ask the site about each photo the content names that has not been asked
+     about yet. Resolves true if any had to be switched to the raw host. */
+  function checkMedia() {
+    var refs = Object.keys(mediaRefs(state.data)).filter(function (ref) { return !mediaChecked[ref]; });
+    if (!refs.length) return Promise.resolve(false);
+    return Promise.all(refs.map(function (ref) {
+      mediaChecked[ref] = true;
+      return fetch(ref, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
+        if (res.ok) return false;
+        mediaWaiting[ref] = true;
+        return true;
+      }, function () { return false; });   // offline: nothing to learn
+    })).then(function (switched) {
+      if (switched.indexOf(true) === -1) return false;
+      emit('media');
+      return true;
+    });
   }
 
   /* Can the admin safely change things right now? Only with a real baseline:
@@ -957,6 +1148,15 @@
     markPublished: markPublished,
     discardDraft: discardDraft,
     sameContent: sameContent,
+    recordPublishFailure: recordPublishFailure,
+
+    checkForNewer: checkForNewer,
+    repoTarget: repoTarget,
+    isMediaRef: isMediaRef,
+    mediaRefs: mediaRefs,
+    mediaUrl: mediaUrl,
+    markMediaWaiting: markMediaWaiting,
+    checkMedia: checkMedia,
 
     hasPassphrase: hasPassphrase,
     credentials: credentials,
