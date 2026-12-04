@@ -63,6 +63,9 @@ class FakeGitHub {
     this.log = [];                      // 'METHOD path auth? accept'
     this.fail = null;                   // { status, match: RegExp, count, message }
     this.down = false;                  // every API call fails at the network
+    this.lag = 0;                       // after each commit, this many reads of content.json say 404
+    this.lagLeft = 0;                   //   (GitHub catching up after a burst of commits)
+    this.conflicts = 0;                 // this many content writes answer 409 first
   }
   static fromTree() {
     const files = {};
@@ -111,6 +114,10 @@ class FakeGitHub {
       const p = decodeURIComponent(c[1]).replace(/\/$/, '');
 
       if (method === 'GET') {
+        if (p === CONTENT && this.lagLeft > 0) {
+          this.lagLeft--;
+          return json(route, 404, { message: 'Not Found' });
+        }
         if (this.files.has(p)) {
           const buf = this.files.get(p);
           if (/raw/.test(h.accept || '')) {
@@ -129,11 +136,19 @@ class FakeGitHub {
       if (method === 'PUT') {
         const body = JSON.parse(req.postData() || '{}');
         const exists = this.files.has(p);
-        if (exists && !body.sha) return json(route, 422, { message: 'Invalid request.\n\n"sha" wasn\'t supplied.' });
+        if (p === CONTENT && this.conflicts > 0) {
+          this.conflicts--;
+          return json(route, 409, { message: p + ' is at a newer commit' });
+        }
+        if (exists && !body.sha) {
+          this.refused = (this.refused || 0) + 1;
+          return json(route, 422, { message: 'Invalid request.\n\n"sha" wasn\'t supplied.' });
+        }
         if (exists && body.sha !== blobSha(this.files.get(p))) return json(route, 409, { message: p + ' does not match ' + body.sha });
         const buf = Buffer.from(body.content, 'base64');
         this.files.set(p, buf);
         this.commits.push({ path: p, message: body.message });
+        this.lagLeft = this.lag;
         return json(route, exists ? 200 : 201, { content: { path: p, sha: blobSha(buf) }, commit: { sha: crypto.randomBytes(20).toString('hex') } });
       }
       return json(route, 405, { message: 'Method not allowed' });
