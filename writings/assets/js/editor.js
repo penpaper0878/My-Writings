@@ -1068,7 +1068,12 @@
       clearStash();
       initial = JSON.stringify(draft);
       UI.closeSheet();
-      UI.toast(t('toast.saved'), 'ok');
+      if (andPublish) {
+        UI.toast(t('toast.saved'), 'ok');
+      } else {
+        // Saving is not publishing; say where the writing now is.
+        UI.toast('Saved on this device. Readers will see it once you publish.', 'ok', 6000);
+      }
       App.rerender();
       if (andPublish) Publish.publish();
     }
@@ -1098,7 +1103,11 @@
     if (!canPublish) {
       foot.push(el('button', { class: 'btn', text: t('action.cancel'), onclick: function () { UI.requestClose(); } }));
     }
-    foot.push(el('button', { class: 'btn' + (canPublish ? '' : ' btn-primary'), text: t('action.save'), onclick: function () { save(false); } }));
+    foot.push(el('button', {
+      class: 'btn' + (canPublish ? '' : ' btn-primary'),
+      text: canPublish ? 'Save on this device' : t('action.save'),
+      onclick: function () { save(false); }
+    }));
     if (canPublish) {
       foot.push(el('button', { class: 'btn btn-primary', onclick: function () { save(true); } },
         [icon('upload'), el('span', { text: 'Save & publish' })]));

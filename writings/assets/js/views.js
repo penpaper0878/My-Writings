@@ -355,32 +355,73 @@
   /* -------------------------------------------------------------- admin bar */
 
   /* Status notes above the admin bar. Each one exists because its absence let
-     the author believe something false about where their writing was. */
+     the author believe something false about where their writing was. One is
+     for every reader: being shown a copy saved on their own device. */
   function adminNotices() {
-    if (!Store.state.isAdmin) return null;
     var notes = [];
+    var s = Store.state;
 
-    if (Store.state.saveFailed) {
+    if (s.contentFromDevice) {
+      notes.push({ kind: 'warn', icon: 'info', text:
+        'The site did not answer just now, so this is the copy saved on this device. It may ' +
+        'be missing the newest writing — reload to try again.' });
+    }
+    if (!s.isAdmin) return noticeStack(notes);
+
+    if (s.saveFailed) {
       notes.push({ kind: 'danger', icon: 'alert', text:
         'This device could not save your latest change — its storage is full. Publish now so ' +
         'nothing is lost, and keep images small.' });
     }
-    if (Store.state.loadFailed && Store.state.dirty) {
+    if (s.publishFailure) {
+      var fail = s.publishFailure;
+      var actions = [{ label: 'Publish again', primary: true, onclick: function () { Publish.publish(); } }];
+      if (fail.kind === 'token' || fail.kind === 'access') {
+        actions.push({ label: 'Fix publishing', onclick: function () { Editor.openSettings('publish'); } });
+      }
+      notes.push({ kind: 'danger', icon: 'alert', actions: actions, text:
+        'Your last publish did not go through (' + whenText(fail.at) + '), so readers — and your ' +
+        'other devices — still see the older version. ' + fail.message });
+    } else if (s.dirty && Store.canEdit()) {
+      notes.push({ kind: 'warn', icon: 'info', text:
+        'These changes are only on this device. Readers — and your phone — will see them after ' +
+        'you press Publish.' });
+    }
+    if (s.loadFailed && s.dirty) {
       notes.push({ kind: 'warn', icon: 'info', text:
         'Could not reach your live site, so you are seeing this device’s own copy. Publishing ' +
         'will still merge safely with what is live.' });
     }
-    if (Store.state.pendingLive) {
+    if (s.pendingLive) {
       notes.push({ kind: 'info', icon: 'refresh', text:
-        'Your last publish is still going live on GitHub — usually a minute or two. Until then ' +
-        'this device shows what you published.' });
+        'Published. Readers see it straight away; GitHub finishes rebuilding the site itself in a ' +
+        'minute or two.' });
     }
-    if (!notes.length) return null;
+    return noticeStack(notes);
+  }
 
+  function noticeStack(notes) {
+    if (!notes.length) return null;
     return el('div', { class: 'notice-stack' }, notes.map(function (n) {
+      var body = el('div', { class: 'notice-body' }, el('span', { text: n.text }));
+      if (n.actions) {
+        body.appendChild(el('div', { class: 'notice-actions' }, n.actions.map(function (a) {
+          return el('button', { class: 'btn btn-sm' + (a.primary ? ' btn-primary' : ''), type: 'button',
+            text: a.label, onclick: a.onclick });
+        })));
+      }
       return el('div', { class: 'notice notice-' + n.kind, role: n.kind === 'danger' ? 'alert' : 'status' },
-        [icon(n.icon), el('span', { text: n.text })]);
+        [icon(n.icon), body]);
     }));
+  }
+
+  function whenText(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return 'earlier';
+    var mins = Math.round((Date.now() - d.getTime()) / 60000);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return mins + ' min ago';
+    return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   }
 
   /* Shown instead of the site when the writing could not be loaded and this

@@ -771,11 +771,47 @@
     // not something to scatter through backup files.
     delete payload.admin;
     var stamp = new Date().toISOString().slice(0, 10);
-    UI.downloadBlob(
-      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
-      'writings-backup-' + stamp + '.json'
-    );
-    UI.toast(t('toast.exported'), 'ok');
+    return embedPhotos(payload).then(function (missing) {
+      UI.downloadBlob(
+        new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+        'writings-backup-' + stamp + '.json'
+      );
+      UI.toast(t('toast.exported'), 'ok');
+      if (missing) {
+        UI.toast(missing + (missing === 1 ? ' photo' : ' photos') + ' could not be fetched and stay ' +
+                 'linked to the site instead of inside the backup.', null, 8000);
+      }
+    });
+  }
+
+  /* Published photos live in data/media/ as files of their own. A backup has
+     to stand on its own, so each goes back inside it as a data: URL — the way
+     every photo was stored before they moved out. Resolves with the number of
+     photos that could not be fetched (offline, say), which stay as links. */
+  function embedPhotos(payload) {
+    var refs = Object.keys(Store.mediaRefs(payload));
+    var map = {};
+    var missing = 0;
+    return Promise.all(refs.map(function (ref) {
+      return fetch(Store.mediaUrl(ref))
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.blob();
+        })
+        .then(function (blob) {
+          return new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function () { resolve(reader.result); };
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        })
+        .then(function (uri) { map[ref] = uri; })
+        .catch(function () { missing++; });
+    })).then(function () {
+      Publish.replaceStrings(payload, map);
+      return missing;
+    });
   }
 
   function exportAllText() {

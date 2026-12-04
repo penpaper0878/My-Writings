@@ -153,6 +153,41 @@
     apply();
   }
 
+  /* --------------------------------------------------------- newer writing */
+  /* GitHub Pages lags a publish by minutes; the repository does not. Ask it
+     once after opening, when the page comes back into view, and every ten
+     minutes while it stays open, so new writing appears by itself on every
+     device — not only on the one that published it. */
+
+  var FRESH_EVERY_MS = 10 * 60 * 1000;
+
+  function watchForNewer() {
+    Store.on('fresh', function (fold) {
+      settleTarget();
+      Theme.applyTheme(Store.state.data.theme);
+      rerender();
+      if (fold && (fold.kept || fold.updated)) foldToast(fold);
+      else UI.toast('Updated with the newest writing.', 'ok', 3500);
+    });
+    // A photo the site does not serve yet has switched to GitHub's raw host.
+    Store.on('media', rerender);
+
+    Store.checkForNewer(true);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') Store.checkForNewer(false);
+    });
+    global.setInterval(function () {
+      if (document.visibilityState === 'visible') Store.checkForNewer(false);
+    }, FRESH_EVERY_MS);
+  }
+
+  function foldToast(fold) {
+    if (!fold || !(fold.kept || fold.updated)) return;
+    UI.toast('Your copy on this device was older than your live site — brought in ' +
+      (fold.kept + fold.updated) + ' newer ' + (fold.kept + fold.updated === 1 ? 'piece' : 'pieces') +
+      '. Publish when ready.', null, 9000);
+  }
+
   /* -------------------------------------------------------- service worker */
 
   var bootedAt = Date.now();
@@ -197,43 +232,43 @@
 
   /* ------------------------------------------------------------------ boot */
 
+  /* The publish target is usually derivable from the URL; fill it in so the
+     admin only ever has to paste a token. Run whenever new content arrives,
+     since that content carries its own (possibly older) settings. */
+  function settleTarget() {
+    var p = Store.state.data.publish;
+    var guess = Publish.guessTarget();
+    if (!p.owner || !p.repo) {
+      if (guess.owner && guess.repo) {
+        p.owner = p.owner || guess.owner;
+        p.repo = p.repo || guess.repo;
+        if (guess.path && p.path === Store.DEFAULTS.publish.path) p.path = guess.path;
+      }
+    } else if (guess.owner && guess.repo &&
+               (p.owner.toLowerCase() !== guess.owner.toLowerCase() ||
+                p.repo.toLowerCase() !== guess.repo.toLowerCase())) {
+      // On github.io the address names the repository serving this page,
+      // and that is the only one whose content.json this page reads. A
+      // renamed repository leaves the old name in the saved settings.
+      p.owner = guess.owner;
+      p.repo = guess.repo;
+    }
+  }
+
   function boot() {
     I18n.setLang(I18n.detect());
 
     Store.load().then(function () {
-      // The publish target is usually derivable from the URL; fill it in so
-      // the admin only ever has to paste a token.
-      var p = Store.state.data.publish;
-      var guess = Publish.guessTarget();
-      if (!p.owner || !p.repo) {
-        if (guess.owner && guess.repo) {
-          p.owner = p.owner || guess.owner;
-          p.repo = p.repo || guess.repo;
-          if (guess.path && p.path === Store.DEFAULTS.publish.path) p.path = guess.path;
-        }
-      } else if (guess.owner && guess.repo &&
-                 (p.owner.toLowerCase() !== guess.owner.toLowerCase() ||
-                  p.repo.toLowerCase() !== guess.repo.toLowerCase())) {
-        // On github.io the address names the repository serving this page,
-        // and that is the only one whose content.json this page reads. A
-        // renamed repository leaves the old name in the saved settings.
-        p.owner = guess.owner;
-        p.repo = guess.repo;
-      }
-
+      settleTarget();
       Theme.applyTheme(Store.state.data.theme);
       syncTitle();
       Views.renderTopbar();
       route();
       watchScroll();
       registerWorker();
+      watchForNewer();
 
-      var fold = Store.state.lastFold;
-      if (fold && (fold.kept || fold.updated)) {
-        UI.toast('Your copy on this device was older than your live site — brought in ' +
-          (fold.kept + fold.updated) + ' newer ' + (fold.kept + fold.updated === 1 ? 'piece' : 'pieces') +
-          '. Publish when ready.', null, 9000);
-      }
+      foldToast(Store.state.lastFold);
 
       if (Store.state.loadError && Store.state.isAdmin) {
         console.info('[store] no published content yet:', Store.state.loadError);
