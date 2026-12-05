@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T05:19:01.064Z",
+  "updatedAt": "2026-12-05T05:20:14.262Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -56,7 +56,6 @@
     "tabs": [
       "all",
       "poems",
-      "blogs",
       "quotes",
       "collections"
     ],
