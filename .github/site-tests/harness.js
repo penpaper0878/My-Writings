@@ -37,15 +37,57 @@ const CONTENT = 'writings/data/content.json';
 
 function setState(s) { fs.writeFileSync(path.join(HERE, 'state.json'), JSON.stringify(s)); }
 
+/* The tests' own sample site: nine pieces, with the author's picture and two
+   poem backgrounds as photo files. Tests deploy and serve this instead of the
+   real content, so they do not change meaning every time the author
+   publishes. The photos are tiny real JPEGs. */
+const FIXTURE_PHOTOS = ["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"].map(b => Buffer.from(b, 'base64'));
+const FIXTURE_TITLES = ['મંથન', 'વિશ્વાસ - (સફર)', 'મોજમાં', 'શોધું છું.', 'વાસ્તવિકતા નું પ્રતિબિંબ',
+  'समय के साथ', 'समय और रिश्ते', 'સફર', 'વિશ્વાસ'];
+function fixture() {
+  const names = FIXTURE_PHOTOS.map(b => crypto.createHash('sha1').update(b).digest('hex') + '.jpg');
+  const ref = i => './data/media/' + names[i];
+  const entries = FIXTURE_TITLES.map((title, i) => {
+    const day = String(20 - i).padStart(2, '0');
+    return { id: 'e_fixture' + i, type: 'poem', lang: i === 5 || i === 6 ? 'hi' : 'gu', title,
+      body: title + '\nબીજી પંક્તિ', date: '2026-10-' + day, updatedAt: '2026-10-' + day + 'T10:00:00.000Z',
+      tags: [], collections: [], pinned: false, draft: false,
+      style: i === 4 ? { bgType: 'image', bgImage: ref(1) } : i === 8 ? { bgType: 'image', bgImage: ref(2) } : {} };
+  });
+  const content = {
+    version: 1, updatedAt: '2026-12-03T18:56:19.000Z',
+    site: { name: 'Versify', author: 'Yash Thakkar', tagline: 'Poems, blogs and quotes', avatar: ref(0) },
+    theme: { preset: 'midnight' }, home: { layout: 'grid', perPage: 9 },
+    entries, collections: [],
+    admin: { passSalt: 'aa', passHash: 'bb'.repeat(32), iterations: 250000 },
+    publish: { owner: 'penpaper0878', repo: 'My-Writings', branch: 'main', path: CONTENT }
+  };
+  const media = {};
+  names.forEach((n, i) => { media[n] = FIXTURE_PHOTOS[i]; });
+  return { content, media };
+}
+
+/* Puts content (default: the sample site) where a deployed copy keeps it. */
+function writeContent(root, content, media) {
+  const f = fixture();
+  const data = path.join(root, 'writings/data');
+  fs.rmSync(path.join(data, 'media'), { recursive: true, force: true });
+  fs.mkdirSync(path.join(data, 'media'), { recursive: true });
+  fs.writeFileSync(path.join(data, 'content.json'), JSON.stringify(content || f.content, null, 2) + '\n');
+  for (const [n, b] of Object.entries(media || f.media)) fs.writeFileSync(path.join(data, 'media', n), b);
+}
+
 /* Copy a tree (default: the working tree) to what Pages serves. */
 function deploy(from) {
   execSync(`rm -rf "${DEPLOYED}" && mkdir -p "${DEPLOYED}" && cd "${from || TREE}" && ` +
            `tar --exclude=.git -cf - . | tar -xf - -C "${DEPLOYED}"`);
+  writeContent(DEPLOYED);
 }
 /* Deploy the code of a git revision of the working tree's repository. */
 function deployRevision(rev) {
   execSync(`rm -rf "${DEPLOYED}" && mkdir -p "${DEPLOYED}" && ` +
            `git -C "${TREE}" archive ${rev} | tar -xf - -C "${DEPLOYED}"`);
+  writeContent(DEPLOYED);
 }
 function deployedWrite(rel, buf) {
   fs.mkdirSync(path.dirname(path.join(DEPLOYED, rel)), { recursive: true });
@@ -66,14 +108,14 @@ class FakeGitHub {
     this.lag = 0;                       // after each commit, this many reads of content.json say 404
     this.lagLeft = 0;                   //   (GitHub catching up after a burst of commits)
     this.conflicts = 0;                 // this many content writes answer 409 first
+    this.rawDelay = 0;                  // ms before answering an anonymous raw read
   }
+  /* A repository holding the sample site (see fixture()). */
   static fromTree() {
+    const f = fixture();
     const files = {};
-    files[CONTENT] = fs.readFileSync(path.join(TREE, CONTENT));
-    const media = path.join(TREE, 'writings/data/media');
-    if (fs.existsSync(media)) for (const f of fs.readdirSync(media)) {
-      files['writings/data/media/' + f] = fs.readFileSync(path.join(media, f));
-    }
+    files[CONTENT] = Buffer.from(JSON.stringify(f.content, null, 2) + '\n');
+    for (const [n, b] of Object.entries(f.media)) files['writings/data/media/' + n] = b;
     return new FakeGitHub(files);
   }
   content() { return JSON.parse(this.files.get(CONTENT).toString('utf8')); }
@@ -121,6 +163,7 @@ class FakeGitHub {
         if (this.files.has(p)) {
           const buf = this.files.get(p);
           if (/raw/.test(h.accept || '')) {
+            if (this.rawDelay) await new Promise(res => setTimeout(res, this.rawDelay));
             const etag = '"' + blobSha(buf) + '"';
             if (h['if-none-match'] === etag) return route.fulfill({ status: 304, headers: Object.assign({ ETag: etag }, cors), body: '' });
             return route.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': 'application/vnd.github.raw', ETag: etag, 'Cache-Control': 'public, max-age=60' }, cors), body: buf });
@@ -213,4 +256,5 @@ async function asAdmin(page) {
 }
 
 module.exports = { HERE, PORT, ORIGIN, SITE, TREE, DEPLOYED, EXE, CONTENT, OLD_REV, hasRevision, launch, setState, deploy, deployRevision,
+  fixture, writeContent,
   deployedWrite, FakeGitHub, quiet, errorsOf, check, summary, loaded, withNewPoem, asAdmin, blobSha };

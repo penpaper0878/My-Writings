@@ -69,6 +69,7 @@ function deployedWriteContent(obj) {
     H.deploy();
     const gh = H.FakeGitHub.fromTree();
     gh.setContent(H.withNewPoem(gh.content(), 'સવારની કવિતા'));
+    gh.rawDelay = 1500;                   // time to see the first paint before the newer copy
     const ctx = await browser.newContext({ serviceWorkers: 'block' });
     await H.quiet(ctx); await gh.route(ctx);
     const page = await ctx.newPage();

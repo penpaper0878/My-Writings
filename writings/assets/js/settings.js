@@ -483,6 +483,28 @@
       { value: 'manual', label: 'The order I added them' }
     ], function () { App.rerender(); })));
 
+    /* --- the All tab: equal shares of each kind on every page --- */
+    var mix = h.allMix || 'off';
+    var each = Math.round((Number(h.perPage) || 9) / 3);
+    host.appendChild(el('div', { class: 'field', style: { marginTop: '14px' } }, [
+      el('label', { class: 'field-label', text: 'Mix on the “All” tab' }),
+      UI.optGrid([
+        { id: 'off', label: 'As ordered' },
+        { id: 'alternate', label: 'Equal mix, alternating' },
+        { id: 'grouped', label: 'Equal mix, grouped' }
+      ], mix, function (id) {
+        h.allMix = id;
+        Views.view.shown = 0;
+        touched(); App.rerender(); redraw();
+      }),
+      el('div', { class: 'field-hint', text: mix === 'off'
+        ? 'The All tab follows the order above, so the newest kind can fill the first page.'
+        : 'Before “See more”: ' + each + ' poems, ' + each + ' blogs and ' + each + ' quotes' +
+          (mix === 'grouped' ? ' — the poems, then the blogs, then the quotes' : ' — poem, blog, quote, poem, …') +
+          '. Each “See more” brings the next ones in the same shares; when one kind runs out, the others ' +
+          'fill its places. Pinned pieces still come first.' })
+    ]));
+
     host.appendChild(el('div', { class: 'section-title', text: 'Header' }));
     host.appendChild(UI.switchRow('Show the big header', 'The large title block at the top of the home page.',
       h.hero.enabled, function (v) { h.hero.enabled = v; touched(); App.rerender(); }));

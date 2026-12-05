@@ -62,7 +62,12 @@ page backgrounds, a separate font for each of the three scripts, and — under
 body text can differ.
 
 Gear → **Home page**: the layout, how many pieces show before *See more*, which
-tabs exist, and what the big header says.
+tabs exist, and what the big header says. *Mix on the "All" tab* can show every
+page in equal shares — with 9 before *See more*, 3 poems + 3 blogs + 3 quotes;
+with 12, 4 + 4 + 4 — either alternating (poem, blog, quote, …) or grouped (the
+poems, then the blogs, then the quotes). *See more* brings the next shares, a
+kind that runs out leaves its places to the others, and pinned pieces still
+come first.
 
 ### 4. Set up publishing
 
