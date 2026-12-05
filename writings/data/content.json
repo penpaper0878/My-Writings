@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T05:20:14.262Z",
+  "updatedAt": "2026-12-05T05:21:44.175Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -11,7 +11,7 @@
     "author": "Yash Thakkar",
     "avatar": "./data/media/a929f6edb7d998e19b0364591ae363a4623d990f.jpg",
     "about": "Write a few lines about yourself here — where you write from, what you write about, and anything a reader should know before they begin.\n\nSettings → Site → About you.",
-    "email": "",
+    "email": "writesofvaalam@gmail.com",
     "footer": "",
     "links": []
   },
@@ -56,6 +56,7 @@
     "tabs": [
       "all",
       "poems",
+      "blogs",
       "quotes",
       "collections"
     ],
