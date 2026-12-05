@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T05:21:44.175Z",
+  "updatedAt": "2026-12-05T05:21:56.970Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -43,7 +43,7 @@
     "headWeight": 620
   },
   "home": {
-    "layout": "magazine",
+    "layout": "grid",
     "perPage": 12,
     "hero": {
       "enabled": true,
