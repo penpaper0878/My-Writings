@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T06:39:38.829Z",
+  "updatedAt": "2026-12-05T06:57:53.230Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -67,6 +67,60 @@
     "allMix": "alternate"
   },
   "entries": [
+    {
+      "type": "poem",
+      "lang": "hi",
+      "date": "2026-12-02",
+      "id": "e_mxa1xhemh75he",
+      "title": "जिंदगी के रास्ते",
+      "body": "जिंदगी के रास्ते थोड़े टेढ़े रहते हैं,\nजाने क्या हमसे कहते रहते हैं। \n\nख़्वाहिशों के साथ बदलते रहते हैं,\nरुकने के ख़यालों में भी चलते रहते हैं।\n\nखोने के बाद ख़ुद से मिलते रहते हैं,\nपाने के बाद भी कुछ खोते रहते हैं।\n\nहाथों में नक़्शा लिए सोचते रहते हैं,\nमंज़िल मिलने पर भी भटकते रहते हैं।",
+      "excerpt": "",
+      "tags": [],
+      "collections": [
+        "c_mvwr4e6fqnfvd"
+      ],
+      "pinned": false,
+      "draft": false,
+      "cover": "",
+      "credit": "11 : 33 PM",
+      "updatedAt": "2026-12-05T06:57:45.515Z",
+      "style": {
+        "preset": "inherit",
+        "font": "Tiro Devanagari Hindi",
+        "size": 1,
+        "weight": 700,
+        "italic": false,
+        "underline": false,
+        "lineHeight": 1.85,
+        "letterSpacing": 0,
+        "align": "center",
+        "textColor": "",
+        "textShadow": false,
+        "titleFont": "Noto Sans Devanagari",
+        "titleSize": 1,
+        "titleWeight": 0,
+        "titleItalic": false,
+        "titleUnderline": false,
+        "titleColor": "",
+        "titleAlign": "",
+        "bgType": "image",
+        "bgColor": "#101418",
+        "gradStops": [],
+        "gradFrom": "#1b2735",
+        "gradTo": "#090a0f",
+        "gradAngle": 160,
+        "gradKind": "linear",
+        "bgImage": "./data/media/d6ca961c28c9985a808a9adb028ca0b37542d075.webp",
+        "bgDim": 0.4,
+        "bgBlur": 0,
+        "frame": "ornament",
+        "frameColor": "#FFFFFF",
+        "frameWidth": 2,
+        "frameRadius": 14,
+        "framePad": 6,
+        "frameStyle": "solid"
+      }
+    },
     {
       "type": "quote",
       "lang": "en",
