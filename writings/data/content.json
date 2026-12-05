@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T06:58:26.774Z",
+  "updatedAt": "2026-12-05T07:02:34.414Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -64,7 +64,7 @@
     "showSearch": true,
     "showLangFilter": true,
     "sortBy": "date-desc",
-    "allMix": "grouped"
+    "allMix": "alternate"
   },
   "entries": [
     {
