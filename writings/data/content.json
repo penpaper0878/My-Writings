@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T05:13:22.550Z",
+  "updatedAt": "2026-12-05T05:14:12.220Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -43,8 +43,8 @@
     "headWeight": 620
   },
   "home": {
-    "layout": "grid",
-    "perPage": 9,
+    "layout": "masonry",
+    "perPage": 12,
     "hero": {
       "enabled": true,
       "title": "World of Whimsy",
