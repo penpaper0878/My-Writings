@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T06:38:43.182Z",
+  "updatedAt": "2026-12-05T06:39:04.982Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -708,11 +708,11 @@
       "excerpt": "",
       "tags": [],
       "collections": [],
-      "pinned": true,
+      "pinned": false,
       "draft": false,
       "cover": "",
       "credit": "",
-      "updatedAt": "2026-12-04T17:15:57.741Z",
+      "updatedAt": "2026-12-05T06:39:04.008Z",
       "style": {
         "preset": "inherit",
         "font": "Baloo Bhai 2",
