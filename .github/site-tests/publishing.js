@@ -118,14 +118,13 @@ const jpeg = page => page.evaluate(() => {
     const text = JSON.stringify(backup);
     H.check('no links to photo files left in the backup', !text.includes('./data/media/'));
     H.check('the author\'s picture is inside', /^data:image\/jpeg;base64,/.test(backup.site.avatar));
-    const media = H.TREE + '/writings/data/media/';
-    const same = fs.readdirSync(media).every(f => text.includes(fs.readFileSync(media + f).toString('base64')));
+    const same = Object.values(H.fixture().media).every(b => text.includes(b.toString('base64')));
     H.check('every photo inside, byte for byte', same);
     H.check('no page errors', !errors.length, errors.join(' | '));
     await ctx.close();
   }
 
-  console.log('\n4. Your migrated site shows all three photos');
+  console.log('\n4. Photo files show: the author\'s picture and two poem backgrounds');
   {
     H.deploy();
     const gh = H.FakeGitHub.fromTree();

@@ -2,9 +2,8 @@
    addresses reach the writings — and while GitHub is not serving the
    writings, readers are told so instead of being sent to GitHub's 404. */
 const { chromium } = require('playwright-core');
-const fs = require('fs');
 const H = require('./harness');
-const ID = JSON.parse(fs.readFileSync(H.TREE + '/' + H.CONTENT, 'utf8')).entries[0].id;
+const ID = H.fixture().content.entries[0].id;
 
 async function page(browser, api) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' });

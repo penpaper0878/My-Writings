@@ -212,7 +212,8 @@
       showCounts: true,
       showSearch: true,
       showLangFilter: true,
-      sortBy: 'date-desc'  // date-desc | date-asc | title | manual
+      sortBy: 'date-desc', // date-desc | date-asc | title | manual
+      allMix: 'off'        // the All tab: off | alternate | grouped — see balance()
     },
 
     entries: [],
@@ -1050,6 +1051,79 @@
     return list;
   }
 
+  /* The All tab in equal shares, page by page: with 9 to a page, 3 poems +
+     3 blogs + 3 quotes, and "See more" brings the next 3 + 3 + 3. A kind that
+     runs short leaves its places to the others — the earliest in the list
+     order first — so every page stays full; a kind with nothing left drops
+     out and the rest share its place. Pinned pieces count in their kind's
+     share and lead their page. Within a kind the list order (pinned first,
+     then the chosen sort) is kept.
+     arrange: 'alternate' — poem, blog, quote, poem, … — or 'grouped' — the
+     page's poems, then its blogs, then its quotes. */
+  var KINDS = ['poem', 'blog', 'quote'];
+
+  function balance(list, perPage, arrange) {
+    var size = Math.max(1, Number(perPage) || 9);
+    var place = function (e) { return list.indexOf(e); };
+    var queues = {};
+    var other = [];
+    KINDS.forEach(function (k) { queues[k] = []; });
+    list.forEach(function (e) {
+      if (queues[e.type]) queues[e.type].push(e);
+      else other.push(e);
+    });
+
+    var out = [];
+    for (;;) {
+      var active = KINDS.filter(function (k) { return queues[k].length; });
+      if (!active.length) break;
+      var share = Math.floor(size / active.length);
+      var taken = {};
+      var count = 0;
+      KINDS.forEach(function (k) {
+        taken[k] = queues[k].splice(0, share);
+        count += taken[k].length;
+      });
+      // Spare places — a short kind's, or an uneven split's — go to whatever
+      // comes earliest in the list among the rest.
+      while (count < size) {
+        var pick = null;
+        KINDS.forEach(function (k) {
+          var head = queues[k][0];
+          if (head && (!pick || place(head) < place(queues[pick][0]))) pick = k;
+        });
+        if (!pick) break;
+        taken[pick].push(queues[pick].shift());
+        count++;
+      }
+      out = out.concat(arrangePage(taken, arrange, place));
+    }
+    return out.concat(other);
+  }
+
+  function arrangePage(taken, arrange, place) {
+    var pinned = [];
+    var rest = {};
+    KINDS.forEach(function (k) {
+      pinned = pinned.concat(taken[k].filter(function (e) { return e.pinned; }));
+      rest[k] = taken[k].filter(function (e) { return !e.pinned; });
+    });
+    pinned.sort(function (a, b) { return place(a) - place(b); });
+
+    var body = [];
+    if (arrange === 'grouped') {
+      KINDS.forEach(function (k) { body = body.concat(rest[k]); });
+    } else {
+      for (var i = 0, more = true; more; i++) {
+        more = false;
+        KINDS.forEach(function (k) {
+          if (rest[k][i]) { body.push(rest[k][i]); more = true; }
+        });
+      }
+    }
+    return pinned.concat(body);
+  }
+
   function allTags() {
     var seen = {};
     visibleEntries().forEach(function (e) {
@@ -1182,6 +1256,7 @@
     removeCollection: removeCollection,
 
     select: select,
+    balance: balance,
     allTags: allTags,
     counts: counts,
 

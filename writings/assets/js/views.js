@@ -755,6 +755,12 @@
 
     var perPage = Math.max(1, Number(home.perPage) || 9);
     if (!view.shown) view.shown = perPage;
+    // Settings → Home page → Mix on the All tab: equal shares of poems,
+    // blogs and quotes on every page. The kind tabs and collections keep
+    // their plain order.
+    if (view.tab === 'all' && !view.collection && home.allMix && home.allMix !== 'off') {
+      list = Store.balance(list, perPage, home.allMix);
+    }
     var slice = list.slice(0, view.shown);
     var remaining = list.length - slice.length;
 
