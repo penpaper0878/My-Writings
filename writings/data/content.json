@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T06:39:04.982Z",
+  "updatedAt": "2026-12-05T06:39:26.270Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -1096,11 +1096,11 @@
       "collections": [
         "c_mvjr0xrewqtt8"
       ],
-      "pinned": true,
+      "pinned": false,
       "draft": false,
       "cover": "",
       "credit": "",
-      "updatedAt": "2026-12-04T17:16:21.732Z",
+      "updatedAt": "2026-12-05T06:39:24.810Z",
       "style": {
         "preset": "inherit",
         "font": "Rasa",
