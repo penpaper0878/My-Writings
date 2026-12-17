@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T16:53:57.670Z",
+  "updatedAt": "2026-12-17T16:54:33.264Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -81,11 +81,11 @@
       "draft": false,
       "cover": "",
       "credit": "",
-      "updatedAt": "2026-12-17T16:53:56.570Z",
+      "updatedAt": "2026-12-17T16:54:32.188Z",
       "style": {
         "preset": "inherit",
         "font": "Caveat",
-        "size": 1.45,
+        "size": 1.9,
         "weight": 700,
         "italic": false,
         "underline": false,
