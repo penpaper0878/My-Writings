@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T16:30:35.514Z",
+  "updatedAt": "2026-12-17T16:31:40.985Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -90,7 +90,7 @@
       "draft": false,
       "cover": "",
       "credit": "યશ ઠક્કર",
-      "updatedAt": "2026-12-17T16:30:34.171Z",
+      "updatedAt": "2026-12-17T16:31:39.843Z",
       "style": {
         "preset": "inherit",
         "font": "Rasa",
@@ -108,7 +108,7 @@
         "titleWeight": 700,
         "titleItalic": false,
         "titleUnderline": false,
-        "titleColor": "#1d47b9",
+        "titleColor": "#ff7b00",
         "titleAlign": "",
         "bgType": "solid",
         "bgColor": "#ffffff",
