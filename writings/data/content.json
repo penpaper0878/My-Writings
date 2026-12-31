@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T16:52:19.716Z",
+  "updatedAt": "2026-12-31T17:00:06.321Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -67,6 +67,90 @@
     "allMix": "alternate"
   },
   "entries": [
+    {
+      "type": "poem",
+      "lang": "gu",
+      "date": "2026-09-13",
+      "id": "e_mybsxu42xqmre",
+      "title": "સવાલ",
+      "body": "મનમાં ભટકતા વિચારોને સંભાળતા,\nલાગણીના અવિરત પડકારનો સવાલ છે,\n\nઅસ્તિત્વના સંઘર્ષભર્યા માર્ગ પર,\nસાહસના દૃઢ પગલાંનો સવાલ છે,\n\nઅંતરનાદના પડઘાને દબાવતાં,\nબાહ્ય તીવ્ર આનંદનો સવાલ છે,\n\nહથેળીની રેખા બદલવાની આકાંક્ષા,\nનસીબથી લાગતા ઘાના સવાલ છે. ",
+      "excerpt": "",
+      "tags": [
+        "મન",
+        "વિચાર",
+        "લાગણી",
+        "સાહસ",
+        "આનંદ",
+        "આકાંક્ષા",
+        "નસીબ",
+        "સવાલ"
+      ],
+      "collections": [
+        "c_mvwr4e6fqnfvd"
+      ],
+      "pinned": false,
+      "draft": false,
+      "cover": "",
+      "credit": "",
+      "updatedAt": "2026-12-31T17:00:04.909Z",
+      "style": {
+        "preset": "inherit",
+        "font": "Tiro Gujarati",
+        "size": 1.05,
+        "weight": 400,
+        "italic": false,
+        "underline": false,
+        "lineHeight": 1.85,
+        "letterSpacing": 0,
+        "align": "center",
+        "textColor": "",
+        "textShadow": false,
+        "titleFont": "Shrikhand",
+        "titleSize": 1,
+        "titleWeight": 400,
+        "titleItalic": false,
+        "titleUnderline": false,
+        "titleColor": "#000000",
+        "titleAlign": "",
+        "bgType": "gradient",
+        "bgColor": "#101418",
+        "gradStops": [
+          {
+            "c": "#00bfff",
+            "p": 16
+          },
+          {
+            "c": "#518cc2",
+            "p": 35
+          },
+          {
+            "c": "#213491",
+            "p": 50
+          },
+          {
+            "c": "#021636",
+            "p": 67
+          },
+          {
+            "c": "#001b47",
+            "p": 84
+          }
+        ],
+        "gradFrom": "#00bfff",
+        "gradTo": "#001b47",
+        "gradAngle": 160,
+        "gradKind": "radial",
+        "bgImage": "",
+        "bgDim": 0.35,
+        "bgBlur": 0,
+        "frame": "card",
+        "frameColor": "#FFFFFF",
+        "frameWidth": 3,
+        "frameRadius": 18,
+        "framePad": 24,
+        "frameStyle": "double"
+      }
+    },
     {
       "type": "quote",
       "lang": "en",
