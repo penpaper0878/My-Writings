@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T17:21:29.323Z",
+  "updatedAt": "2026-12-31T17:22:24.893Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -90,7 +90,7 @@
       "draft": false,
       "cover": "",
       "credit": "",
-      "updatedAt": "2026-12-31T17:21:23.061Z",
+      "updatedAt": "2026-12-31T17:22:22.188Z",
       "style": {
         "preset": "inherit",
         "font": "Tiro Gujarati",
@@ -118,7 +118,7 @@
         "gradAngle": 160,
         "gradKind": "linear",
         "bgImage": "./data/media/1a2afd10ee2989f52c9e562dc5cd01193961b02a.webp",
-        "bgDim": 0.35,
+        "bgDim": 0.5,
         "bgBlur": 0,
         "frame": "none",
         "frameColor": "",
