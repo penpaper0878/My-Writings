@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-17T17:10:15.331Z",
+  "updatedAt": "2026-12-31T16:45:00.125Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -67,6 +67,88 @@
     "allMix": "alternate"
   },
   "entries": [
+    {
+      "type": "poem",
+      "lang": "gu",
+      "date": "2026-08-14",
+      "id": "e_mybscugn5fvo3",
+      "title": "સફર અને સુકુન",
+      "body": "સફરની લંબાઈ સુકુનથી મપાય છે\nઅવરોધના પર્વત સાહસથી ચઢાય છે,\n\nસંબંધની ખરાઈ નિભાવી જણાય છે\nપ્રકૃતિનો આનંદ અંતરથી મણાય છે,\n\nસુખનું સાચું મૂલ્ય સંતોષથી કરાય છે\nનિષ્ફળ કારણોની ઊંડાઈ ઉકેલાઈ છે,\n\nહાસ્યના શાશ્વત અર્થ સમજાય છે\nશબ્દોનો સહજ આકાર ઘડાય છે,",
+      "excerpt": "",
+      "tags": [
+        "સફર",
+        "સુકુન",
+        "સુખ",
+        "પ્રકૃતિ",
+        "હાસ્ય",
+        "સંબંધ",
+        "આનંદ",
+        "અંતર",
+        "સંતોષ",
+        "શાશ્વત"
+      ],
+      "collections": [
+        "c_mvwr4e6fqnfvd"
+      ],
+      "pinned": false,
+      "draft": false,
+      "cover": "",
+      "credit": "",
+      "updatedAt": "2026-12-31T16:44:58.316Z",
+      "style": {
+        "preset": "inherit",
+        "font": "Hind Vadodara",
+        "size": 1,
+        "weight": 400,
+        "italic": false,
+        "underline": false,
+        "lineHeight": 1.85,
+        "letterSpacing": 0,
+        "align": "center",
+        "textColor": "",
+        "textShadow": false,
+        "titleFont": "Kumar One",
+        "titleSize": 1,
+        "titleWeight": 400,
+        "titleItalic": false,
+        "titleUnderline": false,
+        "titleColor": "#00fbff",
+        "titleAlign": "",
+        "bgType": "gradient",
+        "bgColor": "#101418",
+        "gradStops": [
+          {
+            "c": "#C4DFE6",
+            "p": 0
+          },
+          {
+            "c": "#5997d9",
+            "p": 30
+          },
+          {
+            "c": "#122e6d",
+            "p": 52
+          },
+          {
+            "c": "#03124f",
+            "p": 100
+          }
+        ],
+        "gradFrom": "#C4DFE6",
+        "gradTo": "#03124f",
+        "gradAngle": 160,
+        "gradKind": "radial",
+        "bgImage": "",
+        "bgDim": 0.35,
+        "bgBlur": 0,
+        "frame": "card",
+        "frameColor": "#FFFFFF",
+        "frameWidth": 3,
+        "frameRadius": 18,
+        "framePad": 24,
+        "frameStyle": "double"
+      }
+    },
     {
       "type": "quote",
       "lang": "en",
