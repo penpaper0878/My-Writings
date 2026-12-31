@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T17:22:24.893Z",
+  "updatedAt": "2026-12-31T17:36:40.876Z",
   "site": {
     "name": "Versify",
     "nameGu": "",
@@ -67,6 +67,85 @@
     "allMix": "alternate"
   },
   "entries": [
+    {
+      "type": "poem",
+      "lang": "gu",
+      "date": "2026-10-20",
+      "id": "e_mybu5d5qdecuc",
+      "title": "આશા",
+      "body": "વિચાર પર અમલ થોડું અઘરું કામ છે,\nપણ જાતને મળવું એતો સુખનું ઠામ છે,\n\nરંગીન શહેરમાં એક કોરું મકાન છે,\nજ્યાં ગરીબ આંખોમાં ખુમારીની શાન છે,\n\nશાંતિના શ્વાસ તો સંઘર્ષભર્યુ સ્વાભિમાન છે,\nઅંગત શોખથી ઉપર જવાબદારીની સાન છે,\n\nસફરમાં મળતા સઘળા અનુભવની જાણ છે,\nને હામથી કપાતી નિષ્ફળતાની જાળ છે. ",
+      "excerpt": "",
+      "tags": [
+        "વિચાર",
+        "સુખ",
+        "ખુમારી",
+        "રંગ",
+        "શહેર",
+        "શાંતિ",
+        "સંઘર્ષ",
+        "સફર",
+        "અનુભવ"
+      ],
+      "collections": [],
+      "pinned": false,
+      "draft": false,
+      "cover": "",
+      "credit": "02:02 AM",
+      "updatedAt": "2026-12-31T17:36:39.340Z",
+      "style": {
+        "preset": "inherit",
+        "font": "Gotu",
+        "size": 1.2,
+        "weight": 600,
+        "italic": false,
+        "underline": false,
+        "lineHeight": 1.85,
+        "letterSpacing": 0,
+        "align": "center",
+        "textColor": "",
+        "textShadow": true,
+        "titleFont": "Tiro Gujarati",
+        "titleSize": 1,
+        "titleWeight": 0,
+        "titleItalic": false,
+        "titleUnderline": false,
+        "titleColor": "",
+        "titleAlign": "",
+        "bgType": "gradient",
+        "bgColor": "#101418",
+        "gradStops": [
+          {
+            "c": "#72226e",
+            "p": 0
+          },
+          {
+            "c": "#5137ae",
+            "p": 33
+          },
+          {
+            "c": "#67baf9",
+            "p": 67
+          },
+          {
+            "c": "#0e3923",
+            "p": 100
+          }
+        ],
+        "gradFrom": "#72226e",
+        "gradTo": "#0e3923",
+        "gradAngle": 175,
+        "gradKind": "linear",
+        "bgImage": "",
+        "bgDim": 0.35,
+        "bgBlur": 0,
+        "frame": "quotes",
+        "frameColor": "#FFFFFF",
+        "frameWidth": 2,
+        "frameRadius": 14,
+        "framePad": 24,
+        "frameStyle": "solid"
+      }
+    },
     {
       "type": "poem",
       "lang": "gu",
